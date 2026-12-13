@@ -1,0 +1,14 @@
+table inet pbl3vlan
+delete table inet pbl3vlan
+table inet pbl3vlan {
+  chain forward {
+    type filter hook forward priority -10; policy accept;
+    iifname "bat0.10" ip daddr 192.168.77.43 tcp dport 5000 accept
+    iifname "bat0.10" meta l4proto icmp accept
+    iifname "bat0.10" counter log prefix "PBL3-VLAN10 " drop
+  }
+  chain nat_post {
+    type nat hook postrouting priority 100;
+    ip saddr 10.0.10.0/24 oifname "eth0" masquerade
+  }
+}

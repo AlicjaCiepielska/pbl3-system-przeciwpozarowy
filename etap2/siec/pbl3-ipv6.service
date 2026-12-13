@@ -1,0 +1,11 @@
+[Unit]
+Description=PBL3 IPv6 w LAN i trasa do mesha
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/sbin/ip -6 addr add fd00:77::43/64 dev enp0s3
+ExecStart=-/usr/sbin/ip -6 route replace fd00:10::/64 via fd00:77::39
+[Install]
+WantedBy=multi-user.target

@@ -12,6 +12,7 @@ Klucz:         gdy serwer jest dostępny z internetu, ustaw zmienną PBL3_KLUCZ,
                wtedy przyjmowane są tylko zapytania z nagłówkiem  X-Klucz: ZMIEN_MNIE
 """
 import csv
+import socket
 import json
 import os
 import time
@@ -213,4 +214,4 @@ if __name__ == "__main__":
     print(f"Serwer działa na porcie {PORT}. Podgląd: http://localhost:{PORT}")
     print("Klucz dostępu:", "włączony" if KLUCZ else "wyłączony (ustaw PBL3_KLUCZ)")
     print("Wpisz w szkicu Arduino IP tego komputera (na Raspberry Pi: hostname -I).")
-    ThreadingHTTPServer(("0.0.0.0", PORT), Obsluga).serve_forever()
+    type("Serwer6", (ThreadingHTTPServer,), {"address_family": socket.AF_INET6})(("::", PORT), Obsluga).serve_forever()

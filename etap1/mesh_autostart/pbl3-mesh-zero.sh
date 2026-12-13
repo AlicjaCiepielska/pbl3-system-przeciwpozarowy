@@ -44,3 +44,22 @@ else
   echo "nameserver 1.1.1.1" > /etc/resolv.conf
 fi
 echo "Mesh PBL3 gotowy: 10.0.0.$NR"
+# IPv6 (ULA): mesh fd00:10::/64, LAN fd00:77::/64
+ip -6 addr add fd00:10::$NR/64 dev bat0
+if [ "$BRAMKA" = "1" ]; then
+  sysctl -w net.ipv6.conf.all.forwarding=1
+  ip -6 addr add fd00:77::39/64 dev eth0
+else
+  ip -6 route replace fd00:77::/64 via fd00:10::1 dev bat0
+fi
+# VLAN 10 dla danych z czujników + zapora na bramce
+ip link add link bat0 name bat0.10 type vlan id 10
+ip addr add 10.0.10.$NR/24 dev bat0.10
+ip link set bat0.10 up
+if [ "$BRAMKA" = "1" ]; then
+  nft -f /etc/pbl3-zapora.nft
+  nft -f /etc/pbl3-zapora-vlan.nft
+else
+  ip rule add from 10.0.10.$NR table 10
+  ip route replace default via 10.0.10.1 dev bat0.10 table 10
+fi

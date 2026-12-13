@@ -1,0 +1,23 @@
+table inet pbl3fw
+delete table inet pbl3fw
+table inet pbl3fw {
+  chain forward {
+    type filter hook forward priority 0; policy accept;
+    ct state established,related accept
+    iifname "bat0" jump z_mesha
+    iifname "eth0" oifname "bat0" jump do_mesha
+  }
+  chain z_mesha {
+    ip daddr 192.168.77.43 tcp dport 5000 accept
+    ip6 daddr fd00:77::43 tcp dport 5000 accept
+    meta l4proto { icmp, ipv6-icmp } accept
+    udp dport { 53, 123, 3478, 41641 } accept
+    tcp dport { 53, 80, 443 } accept
+    counter log prefix "PBL3-ZAPORA " drop
+  }
+  chain do_mesha {
+    meta l4proto { icmp, ipv6-icmp } accept
+    udp dport 41641 accept
+    counter log prefix "PBL3-ZAPORA " drop
+  }
+}
