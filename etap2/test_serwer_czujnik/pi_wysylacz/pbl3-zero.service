@@ -1,0 +1,18 @@
+# Autostart wysyłacza na Raspberry Pi (rusza sam po włączeniu, także bez monitora):
+#   sudo cp pbl3-zero.service /etc/systemd/system/
+#   sudo systemctl enable --now pbl3-zero
+#   podgląd logów: journalctl -u pbl3-zero -f
+# (zmień User i ścieżkę, jeśli użytkownik to nie "pi")
+[Unit]
+Description=PBL3 wezel Pi Zero W (czujniki)
+After=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/test_serwer_czujnik/pi_wysylacz
+ExecStart=/usr/bin/python3 -u /home/pi/test_serwer_czujnik/pi_wysylacz/wysylacz.py konfiguracja_pi_zero.json
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.zip
+*.key
+*.crt
+*.pem
+tls/certy/
+bufor.jsonl
+*.log

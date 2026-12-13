@@ -1,0 +1,16 @@
+# Autostart serwera na Raspberry Pi:
+#   sudo cp pbl3-serwer.service /etc/systemd/system/
+#   sudo systemctl enable --now pbl3-serwer
+# (zmień User i ścieżkę, jeśli użytkownik to nie "pi")
+[Unit]
+Description=PBL3 serwer testowy czujnikow
+After=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/test_serwer_czujnik
+ExecStart=/usr/bin/python3 /home/pi/test_serwer_czujnik/serwer.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

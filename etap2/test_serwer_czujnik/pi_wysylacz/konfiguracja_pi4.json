@@ -1,0 +1,9 @@
+{
+  "serwer": "http://100.66.14.88:5000/dane",
+  "klucz": "ZMIEN_MNIE",
+  "id": "pi4_symulacja",
+  "pomieszczenie": "salon",
+  "czujniki": ["symulacja"],
+  "plik_pozaru": "/tmp/pbl3_pozar",
+  "okres_s": 2
+}

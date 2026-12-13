@@ -1,0 +1,13 @@
+[Unit]
+Description=PBL3 WiFi mesh batman-adv
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/bin/sleep 10
+ExecStart=/usr/local/bin/pbl3-mesh.sh
+
+[Install]
+WantedBy=multi-user.target
