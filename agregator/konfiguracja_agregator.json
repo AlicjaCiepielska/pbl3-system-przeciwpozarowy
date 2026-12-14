@@ -1,0 +1,8 @@
+{
+  "port": 5443,
+  "serwer": "https://100.66.14.88:5443",
+  "tls_nazwa_serwera": "serwer",
+  "tls_ca": "../tls/certy/ca.crt",
+  "tls_cert": "../tls/certy/alicja.crt",
+  "tls_klucz": "../tls/certy/alicja.key"
+}

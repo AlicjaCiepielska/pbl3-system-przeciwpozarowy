@@ -1,0 +1,13 @@
+[Unit]
+Description=PBL3 agregator mTLS (Pi Alicji)
+After=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/test_serwer_czujnik/agregator
+ExecStart=/usr/bin/python3 -u /home/pi/test_serwer_czujnik/agregator/agregator.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
