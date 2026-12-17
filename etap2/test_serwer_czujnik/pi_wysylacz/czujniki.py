@@ -5,8 +5,10 @@ Wspólne nazwy pól (takie same na Pi Zero W i Pi 4, żeby serwer liczył fuzję
   plomien           1 = czujnik widzi płomień   (KY-026, wyjście DO)
   ruch              1 = ktoś się ruszał         (PIR HC-SR501)
   tvoc_ppb, eco2_ppm                            (CJMCU-811 = CCS811)
+  pm1, pm25, pm10   pył [µg/m³]                 (PMS7003, UART)
+  temp_c, wilgotnosc_proc, cisnienie_hpa        (BME280)
 
-Pi Zero W:  KY026, PIR, Buzzer, CCS811
+Pi Zero W:  KY026, PIR, Buzzer, CCS811 (opcjonalnie PMS7003, BME280)
 Pi 4:       Symulacja (realistyczne wartości, scenariusz pożaru na żądanie)
 """
 import math
@@ -155,6 +157,75 @@ class CCS811:
         if status & 0x08:                                                # są nowe dane
             self.ostatni = {"eco2_ppm": (d[0] << 8) | d[1], "tvoc_ppb": (d[2] << 8) | d[3]}
         return dict(self.ostatni)
+
+    def kompensuj(self, wynik):
+        """Podaje CCS811 temperaturę i wilgotność (np. z BME280), żeby poprawić dokładność TVOC.
+
+        Wywoływane po każdym odczycie z całym słownikiem pomiarów; bez temp_c i wilgotnosc_proc
+        nic nie robi (CCS811 przyjmuje wtedy domyślne 25 °C i 50%).
+        """
+        temp, wilg = wynik.get("temp_c"), wynik.get("wilgotnosc_proc")
+        if temp is None or wilg is None:
+            return
+        h = max(0, min(int(round(wilg * 512)), 0xFFFF))                # 1/512 %RH
+        t = max(0, min(int(round((temp + 25) * 512)), 0xFFFF))         # 1/512 °C z przesunięciem 25
+        try:
+            self.bus.write_i2c_block_data(self.adres, 0x05, [h >> 8, h & 0xFF, t >> 8, t & 0xFF])  # ENV_DATA
+        except OSError as e:
+            print(f"CCS811: nie udało się ustawić kompensacji ({e})")
+
+
+class PMS7003:
+    """Czujnik pyłu PMS7003 na UART (9600 b/s), ramki 32 B zaczynające się od 0x42 0x4D.
+
+    Wymaga pyserial (sudo apt install python3-serial) i włączonego UART (raspi-config,
+    bez konsoli na porcie szeregowym). Zwraca stężenia „atmosferyczne” PM1/PM2.5/PM10 w µg/m³.
+    """
+
+    def __init__(self, port="/dev/serial0"):
+        import serial
+        self.port = serial.Serial(port, 9600, timeout=2)
+        self.ostatni = {}
+
+    def _ramka(self):
+        for _ in range(64):                                              # szukamy nagłówka 0x42 0x4D
+            if self.port.read(1) != b"\x42":
+                continue
+            if self.port.read(1) != b"\x4d":
+                continue
+            reszta = self.port.read(30)
+            if len(reszta) != 30:
+                return None
+            ramka = b"\x42\x4d" + reszta
+            if sum(ramka[:30]) & 0xFFFF != (ramka[30] << 8) | ramka[31]:   # suma kontrolna
+                continue
+            return ramka
+        return None
+
+    def odczyt(self):
+        self.port.reset_input_buffer()                                   # bierzemy świeżą ramkę
+        r = self._ramka()
+        if r:
+            self.ostatni = {"pm1": (r[10] << 8) | r[11], "pm25": (r[12] << 8) | r[13],
+                            "pm10": (r[14] << 8) | r[15]}
+        return dict(self.ostatni)
+
+
+class BME280Czujnik:
+    """Temperatura, wilgotność i ciśnienie z BME280 (sterownik bme280.py z czujnik_bme_przycisk_pi)."""
+
+    def __init__(self, katalog_sterownika, adres=None, magistrala=1):
+        import sys
+        katalog = os.path.abspath(katalog_sterownika)
+        if katalog not in sys.path:
+            sys.path.insert(0, katalog)
+        from bme280 import BME280
+        self.czujnik = BME280(adres, magistrala)
+        print(f"{self.czujnik.model} pod 0x{self.czujnik.adres:02x}")
+
+    def odczyt(self):
+        return self.czujnik.odczyt()
+
 
 class Symulacja:
     """Udaje komplet czujników Pi Zero W (dla Pi 4, które nie ma prawdziwych czujników).
